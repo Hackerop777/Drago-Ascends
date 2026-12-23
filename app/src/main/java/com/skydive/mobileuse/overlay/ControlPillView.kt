@@ -207,7 +207,7 @@ class ControlPillView(
         val changed = currentDockEdge != edge || currentDockMode != mode
         currentDockEdge = edge
         currentDockMode = mode
-        cancelLongPress()
+        cancelHandleLongPress()
         isDragging = false
         applyDockChrome()
         renderState(currentState, currentMicMuted)
@@ -296,7 +296,7 @@ class ControlPillView(
     }
 
     override fun onDetachedFromWindow() {
-        cancelLongPress()
+        cancelHandleLongPress()
         pulseAnimator?.cancel()
         pulseAnimator = null
         statusDot.alpha = 1f
@@ -407,7 +407,7 @@ class ControlPillView(
                 isDragging = false
                 longPressTriggered = false
                 activeTouchFromExpanded = false
-                cancelLongPress()
+                cancelHandleLongPress()
                 mainHandler.postDelayed(handleLongPressRunnable, longPressTimeoutMs)
                 return true
             }
@@ -416,7 +416,7 @@ class ControlPillView(
                 val dx = ev.rawX - downRawX
                 val dy = ev.rawY - downRawY
                 if (!isDragging && OverlayGeometry.shouldStartDrag(dx, dy, touchSlop)) {
-                    cancelLongPress()
+                    cancelHandleLongPress()
                     isDragging = true
                     onDragStart(ev.rawX, ev.rawY)
                 }
@@ -426,7 +426,7 @@ class ControlPillView(
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                cancelLongPress()
+                cancelHandleLongPress()
                 val dx = ev.rawX - downRawX
                 val dy = ev.rawY - downRawY
                 when {
@@ -442,7 +442,7 @@ class ControlPillView(
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
-                cancelLongPress()
+                cancelHandleLongPress()
                 isDragging = false
                 longPressTriggered = false
                 return true
@@ -517,7 +517,7 @@ class ControlPillView(
         return super.onTouchEvent(event)
     }
 
-    private fun cancelLongPress() {
+    private fun cancelHandleLongPress() {
         mainHandler.removeCallbacks(handleLongPressRunnable)
     }
 
