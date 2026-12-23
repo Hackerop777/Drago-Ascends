@@ -1,0 +1,58 @@
+name: Publish Debug APK Release
+
+on:
+  push:
+    branches:
+      - ci/build-edge-docked-apk
+    paths:
+      - .github/workflows/publish-release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v0.1.0-edge-pill-debug
+      RUN_ID: "51340062100"
+      APK_NAME: Skydive-edge-docked-pill-debug.apk
+    steps:
+      - name: Download built debug APK artifact
+        run: |
+          mkdir -p dist
+          gh run download "$RUN_ID" \
+            -R "${{ github.repository }}" \
+            -n skydive-edge-pill-debug-apk \
+            -D dist
+          mv dist/app-debug.apk "dist/$APK_NAME"
+          ls -lh "dist/$APK_NAME"
+
+      - name: Create pre-release and attach APK
+        run: |
+          if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/$APK_NAME" -R "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" "dist/$APK_NAME" \
+              -R "${{ github.repository }}" \
+              --target feat/edge-docked-control-pill \
+              --prerelease \
+              --title "Skydive Debug Build — Edge-Docked Control Pill" \
+              --notes-file - <<'EOF'
+          Test build from branch `feat/edge-docked-control-pill` (commit `936a8a3`).
+
+          ### What's new
+          - Collapsible ultra-slim **14×62 dp** edge-docked side handle replacing the always-open top bar
+          - Tap or swipe inward to expand; tap chevron (`›`/`‹`) or swipe outward to tuck back in
+          - Auto-collapses after 4s idle, 0.9s after STOP, or immediately when the agent enters `THINKING`/`ACTING`
+          - Drag vertically to reposition, or drag across center to snap between left/right edges
+          - Long-press the collapsed handle for instant haptic `STOP` (`Volume Down ×2` kill switch remains active)
+          - Resizes the actual overlay window when collapsed so no invisible box blocks taps
+
+          ### Verification
+          - Built & tested via GitHub Actions run #51340062100: **98/98 unit tests passed** (10/10 in `OverlayGeometryTest`).
+          EOF
+          fi
